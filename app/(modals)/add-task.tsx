@@ -1,64 +1,76 @@
-// app/(modals)/add-task.tsx
-import React, { useState } from "react";
-import { View, TextInput, Button, StyleSheet, Text } from "react-native";
+import React, { useMemo, useState } from "react";
+import { View, StyleSheet } from "react-native";
 import { DatePickerModal, TimePickerModal } from "react-native-paper-dates";
-import uuid from "react-native-uuid";
 import { router } from "expo-router";
-import { loadTasks, saveTasks } from "../../storage/storage";
+import { TextInput, Button, Text, useTheme, Switch } from "react-native-paper";
+import { useTasks } from "../../hooks/useTasks";
 
 export default function AddTaskModal() {
+  const theme = useTheme();
+  const { addTask } = useTasks();
+
   const [taskName, setTaskName] = useState("");
   const [deadline, setDeadline] = useState<Date | null>(null);
-
   const [openDatePicker, setOpenDatePicker] = useState(false);
   const [openTimePicker, setOpenTimePicker] = useState(false);
+  const [withNotification, setWithNotification] = useState(true);
+
+  const formattedDeadline = useMemo(
+    () =>
+      deadline?.toLocaleString("id-ID", {
+        weekday: "long",
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }) ?? "",
+    [deadline]
+  );
 
   const saveTask = async () => {
     if (!taskName || !deadline) return;
 
-    const newTask = {
-      id: uuid.v4().toString(),
-      name: taskName,
-      deadline: deadline.toLocaleString("id-ID", {
-        day: "2-digit",
-        month: "2-digit",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    };
+    const finalDeadline = new Date(deadline);
+    finalDeadline.setSeconds(0, 0);
 
-    const tasks = await loadTasks();
-    await saveTasks([...tasks, newTask]);
+    await addTask({
+      name: taskName,
+      deadline: finalDeadline.toISOString(),
+      completed: false,
+      completedAt: null,
+      notificationId: withNotification ? undefined : null,
+    });
 
     router.back();
   };
 
-  const formatDeadline = (d: Date) =>
-    d.toLocaleString("id-ID", {
-      weekday: "long",
-      day: "2-digit",
-      month: "long",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Tambah Tugas</Text>
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <Text style={[styles.title, { color: theme.colors.onBackground }]}>Tambah Tugas</Text>
 
       <TextInput
-        placeholder="Nama Tugas"
+        label="Nama Tugas"
+        placeholder="Masukkan judul tugas"
         value={taskName}
         onChangeText={setTaskName}
+        mode="outlined"
         style={styles.input}
       />
 
       <Button
-        title={deadline ? formatDeadline(deadline) : "Pilih tanggal & waktu"}
+        mode="outlined"
         onPress={() => setOpenDatePicker(true)}
-      />
+        style={{ borderColor: theme.colors.primary }}
+        textColor={theme.colors.primary}
+      >
+        {deadline ? formattedDeadline : "Pilih tanggal & waktu"}
+      </Button>
+
+      <View style={styles.rowBetween}>
+        <Text style={{ color: theme.colors.onSurfaceVariant }}>Kirim notifikasi</Text>
+        <Switch value={withNotification} onValueChange={setWithNotification} />
+      </View>
 
       {/* Date Picker */}
       <DatePickerModal
@@ -67,12 +79,17 @@ export default function AddTaskModal() {
         visible={openDatePicker}
         onDismiss={() => setOpenDatePicker(false)}
         date={deadline || new Date()}
-        validRange={{ startDate: new Date() }} // Tidak bisa pilih tanggal lewat
+        validRange={{ startDate: new Date() }}
         onConfirm={(params) => {
           setOpenDatePicker(false);
           if (params.date) {
-            setDeadline(params.date);
-            setOpenTimePicker(true); // lanjut pilih waktu
+            const base = new Date(params.date);
+            if (deadline) {
+              base.setHours(deadline.getHours());
+              base.setMinutes(deadline.getMinutes());
+            }
+            setDeadline(base);
+            setOpenTimePicker(true);
           }
         }}
       />
@@ -97,13 +114,17 @@ export default function AddTaskModal() {
       <View style={{ height: 16 }} />
 
       <Button
-        title="Simpan"
+        mode="contained"
         onPress={saveTask}
         disabled={!taskName || !deadline}
-      />
+        style={{ marginBottom: 8 }}
+      >
+        Simpan
+      </Button>
 
-      <View style={{ height: 12 }} />
-      <Button title="Batal" color="red" onPress={() => router.back()} />
+      <Button mode="text" onPress={() => router.back()}>
+        Batal
+      </Button>
     </View>
   );
 }
@@ -119,15 +140,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   input: {
-  borderWidth: 1,
-  borderRadius: 8,
-  padding: 12,
-  marginBottom: 20,
-
-  // 🔥 Tambahan ini membuat text input terlihat
-  backgroundColor: "white",
-  color: "black",
-  borderColor: "#888",
-}
-
+    marginBottom: 12,
+  },
+  rowBetween: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 8,
+  },
 });

@@ -8,6 +8,7 @@ import {
   MD3LightTheme,
   MD3DarkTheme,
 } from "react-native-paper";
+import { TaskProvider } from "../hooks/useTasks";
 
 export const unstable_settings = {
   anchor: "(tabs)",
@@ -51,38 +52,40 @@ export default function RootLayout() {
   const theme = colorScheme === "dark" ? DarkTheme : LightTheme;
 
   return (
-    <PaperProvider theme={theme}>
-      <Stack
-      
-        screenOptions={{
-          headerStyle: { backgroundColor: theme.colors.primary },
-          headerTintColor: "white",
-          contentStyle: { backgroundColor: theme.colors.background },
-        }}
-      >
-        {/* Tabs utama */}
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+    <TaskProvider>
+      <PaperProvider theme={theme}>
+        <Stack
 
-        {/* Modal Add Task */}
-        <Stack.Screen
-          name="(modals)/add-task"
-          options={{
-            presentation: "formSheet", // Floating window iOS, modal Android
-            title: "Tambah Tugas",
+          screenOptions={{
+            headerStyle: { backgroundColor: theme.colors.primary },
+            headerTintColor: "white",
+            contentStyle: { backgroundColor: theme.colors.background },
           }}
-        />
+        >
+          {/* Tabs utama */}
+          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
 
-        {/* Modal Task Detail */}
-        <Stack.Screen
-          name="(modals)/task-detail"
-          options={{
-            presentation: "formSheet",
-            title: "Detail Tugas",
-          }}
-        />
-      </Stack>
+          {/* Modal Add Task */}
+          <Stack.Screen
+            name="(modals)/add-task"
+            options={{
+              presentation: "formSheet", // Floating window iOS, modal Android
+              title: "Tambah Tugas",
+            }}
+          />
 
-      <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
-    </PaperProvider>
+          {/* Modal Task Detail */}
+          <Stack.Screen
+            name="(modals)/task-detail"
+            options={{
+              presentation: "formSheet",
+              title: "Detail Tugas",
+            }}
+          />
+        </Stack>
+
+        <StatusBar style={colorScheme === "dark" ? "light" : "dark"} />
+      </PaperProvider>
+    </TaskProvider>
   );
 }
